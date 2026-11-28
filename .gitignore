@@ -1,0 +1,22 @@
+﻿# Virtual Environments:
+.venv/
+venv/
+env/
+
+# Data Files:
+data/raw_data/*
+data/processed_data/*
+!data/raw_data/.gitkeep
+!data/processed_data/.gitkeep
+
+# Python & pytests:
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Jupyter:
+.ipynb_checkpoints/
+.DS_Store
+Thumbs.db
