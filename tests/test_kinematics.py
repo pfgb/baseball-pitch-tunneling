@@ -61,6 +61,39 @@ def test_compute_plane_coordinates_quadratic_motion():
     assert np.allclose(z_out, z_expected, atol=1e-6)
 
 
+def test_compute_pitcher_tunnel_metrics_identical_pitches():
+    """
+    Tests if 2 different pitches give 0 separation.
+    """
+    rows = []
+    # 40 identical Fastballs and sliders
+    for pitch_type in ["FF", "SL"]:
+        for i in range(40):
+            rows.append({
+                "pitcher": 1001,
+                "player_name": "Test Pitcher",
+                "pitch_type": pitch_type,
+                "p_throws": "R",
+                "release_pos_x": -1.8 + 0.01 * (i % 3),
+                "release_pos_y": 54.5,
+                "release_pos_z": 5.9,
+                "vx0": 4.0,
+                "vy0": -135.0,
+                "vz0": -5.0,
+                "ax": -8.0,
+                "ay": 28.0,
+                "az": -18.0,                
+            })
+
+    df = pd.DataFrame(rows)
+
+    result = compute_pitcher_tunnel_metrics(df)
+    assert len(result) == 1
+    metric = results.iloc[0]
+    # The Euclidean distance between the pitches must be 0 everywhere because they are identical
+    assert pytest.approx(metric["tunnel_diff_in"], abs=1e-9)  == 0.0
+    assert pytest.approx(metric["plate_diff_in"], abs=1e-9)  == 0.0
+    assert Y_PLATE_FRONT < Y_DECISION
 
 
 def test_environment_and_package_import():
