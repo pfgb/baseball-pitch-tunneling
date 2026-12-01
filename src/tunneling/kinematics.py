@@ -52,16 +52,96 @@ def compute_plane_coordinates(df: pd.DataFrame, y_target: float, y_0: float = ST
    
     return x_target, z_target
 
-def compute_pitcher_tunnel_metrics(df, min_pitches = 30):
+def compute_pitcher_tunnel_metrics(df: pd.DataFrame, min_pitches = 30) -> pd.DataFrame:
     """
     Given a DataFrame with pitches:
     - Aggregates by pitcher and pitch type (primary and secondary pitches) given a minimum sample size;
     - Calculates the mean locations for each combination;
     - Calculates the pairwise transverse Euclidian distances (in inches) at both Y_DECISION and Y_PLATE_FRONT
-    - Calculates the 
+    - Calculates the tunneling ratio: distance at the plate / distance at decision line
     """
 
-    return metrics
+    output_columns = [
+        "pitcher",
+        "player_name",
+        "p_throws",
+        "primary_pitch",
+        "secondary_pitch",
+        "primary_count",
+        "secondary_count",
+        "decision_eucl_in",
+        "plate_eucl_in",
+        "tunnel_ratio",
+    ]
+
+    if df.empty:
+        return pd.DataFrame(columns=output_columns)
+
+    work = df.copy()
+    work["x_dec"], work["z_dec"] = compute_plane_coordinates(work, y_target=Y_DECISION)
+    work["x_plate"], work["z_plate"] = compute_plane_coordinates(work, y_target=Y_PLATE_FRONT)
+
+    grouped = (
+        work.groupby(["pitcher", "player_name", "p_throws", "pitch_type"], as_index=False)
+        .agg(
+            n_pitches = ("pitch_type", "size"),
+            mean_x_dec = ("x_dec", "mean"),
+            mean_z_dec = ("z_dec", "mean"),
+            mean_x_plate = ("x_plate", "mean"),
+            mean_z_plate = ("z_plate", "mean")
+        )
+    )
+
+    qualified = grouped[grouped["n_pitches"] >= min_pitches].copy()
+
+    if qualified.empty:
+        return pd.DataFrame(columns=output_columns)
+
+    # Sort so the highest-usage pitch type appears first per pitcher (tie-break alphabetically)
+    qualified = qualified.sort_values(
+        by=["pitcher", "n_pitches", "pitch_type"],
+        ascending=[True, False, True]
+    )
+
+    records: list[dict[str, object]] = []
+
+    for (pitcher_id, player_name, p_throws), group in qualified.groupby(
+        ["pitcher", "n_pitches", "pitch_type"], sort=False
+    ):
+        if len(group) < 2:
+            continue
+
+        primary = group.iloc[0]
+        secondaries = group.iloc[1:]
+
+        for _, sec in secondaries.iterrows():
+            # In feet
+            decision_eucl_ft = float(np.hypot(sec["mean_x_dec"] - primary["mean_x_dec"], sec["mean_z_dec"] - primary["mean_z_dec"]))
+            plate_eucl_ft = float(np.hypot(sec["mean_x_plate"] - primary["mean_x_plate"], sec["mean_z_platec"] - primary["mean_z_plate"]))
+
+            # Transforming to inches (1 feet = 12 inches)
+            decision_eucl_in = 12 * decision_eucl_ft
+            plate_eucl_in = 12 * plate_eucl_ft
+            tunnel_ratio = plate_eucl_in / decision_eucl_in
+
+        records.append({
+                    "pitcher": pitcher_id,
+                    "player_name": player_name,
+                    "p_throws": p_throws,
+                    "primary_pitch": primary["pitch_type"],
+                    "secondary_pitch": sec["pitch_type"],
+                    "primary_count": int(primary["n_pitches"]),
+                    "secondary_count": int(sec["n_pitches"]),
+                    "tunnel_diff_in": tunnel_diff_in,
+                    "plate_diff_in": plate_diff_in,
+                    "tunnel_ratio": tunnel_ratio,        
+        })
+
+    if not records:
+        return pd.DataFrame(columns=output_columns)
+            
+
+    return pd.DataFrame(records, columns=output_columns)
 
 
 

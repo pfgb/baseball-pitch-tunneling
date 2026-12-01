@@ -74,7 +74,7 @@ def test_compute_pitcher_tunnel_metrics_identical_pitches():
                 "player_name": "Test Pitcher",
                 "pitch_type": pitch_type,
                 "p_throws": "R",
-                "release_pos_x": -1.8 + 0.01 * (i % 3),
+                "release_pos_x": -1.8,
                 "release_pos_y": 54.5,
                 "release_pos_z": 5.9,
                 "vx0": 4.0,
@@ -86,8 +86,8 @@ def test_compute_pitcher_tunnel_metrics_identical_pitches():
             })
 
     df = pd.DataFrame(rows)
-
     result = compute_pitcher_tunnel_metrics(df)
+    print(result)
     assert len(result) == 1
     metric = results.iloc[0]
     # The Euclidean distance between the pitches must be 0 everywhere because they are identical
