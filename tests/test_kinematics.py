@@ -16,7 +16,7 @@ def test_time_to_y_constant_velocity_no_drag():
     t_target = time_to_y(v_y0, a_y, y_target=24.0, y_0=50.0)
 
     expected_t = (50.0 - 24.0) / 130.0
-    assert np.isclose(t[0], expected_t, atol=1e-6)
+    assert np.isclose(t_target[0], expected_t, atol=1e-6)
 
 def test_time_to_y_drag_increases_flight_time():
     # Positive acceleration along the y-axis slows down the ball and increases t_target
@@ -94,10 +94,3 @@ def test_compute_pitcher_tunnel_metrics_identical_pitches():
     assert pytest.approx(metric["tunnel_diff_in"], abs=1e-9)  == 0.0
     assert pytest.approx(metric["plate_diff_in"], abs=1e-9)  == 0.0
     assert Y_PLATE_FRONT < Y_DECISION
-
-
-def test_environment_and_package_import():
-    """Verify that the tunneling package can be imported.  """
-    import tunneling
-
-    assert tunneling is not None
