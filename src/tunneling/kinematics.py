@@ -75,6 +75,7 @@ def compute_pitcher_tunnel_metrics(df: pd.DataFrame, min_pitches = 30) -> pd.Dat
     ]
 
     if df.empty:
+        print("df.empty")
         return pd.DataFrame(columns=output_columns)
 
     work = df.copy()
@@ -95,6 +96,7 @@ def compute_pitcher_tunnel_metrics(df: pd.DataFrame, min_pitches = 30) -> pd.Dat
     qualified = grouped[grouped["n_pitches"] >= min_pitches].copy()
 
     if qualified.empty:
+        print("qualified.empty")
         return pd.DataFrame(columns=output_columns)
 
     # Sort so the highest-usage pitch type appears first per pitcher (tie-break alphabetically)
@@ -106,8 +108,9 @@ def compute_pitcher_tunnel_metrics(df: pd.DataFrame, min_pitches = 30) -> pd.Dat
     records: list[dict[str, object]] = []
 
     for (pitcher_id, player_name, p_throws), group in qualified.groupby(
-        ["pitcher", "n_pitches", "pitch_type"], sort=False
+        ["pitcher", "n_pitches", "p_throws"], sort=False
     ):
+
         if len(group) < 2:
             continue
 
@@ -116,13 +119,13 @@ def compute_pitcher_tunnel_metrics(df: pd.DataFrame, min_pitches = 30) -> pd.Dat
 
         for _, sec in secondaries.iterrows():
             # In feet
-            decision_eucl_ft = float(np.hypot(sec["mean_x_dec"] - primary["mean_x_dec"], sec["mean_z_dec"] - primary["mean_z_dec"]))
-            plate_eucl_ft = float(np.hypot(sec["mean_x_plate"] - primary["mean_x_plate"], sec["mean_z_platec"] - primary["mean_z_plate"]))
-
+            decision_eucl_ft = np.hypot(sec["mean_x_dec"] - primary["mean_x_dec"], sec["mean_z_dec"] - primary["mean_z_dec"])
+            plate_eucl_ft = np.hypot(sec["mean_x_plate"] - primary["mean_x_plate"], sec["mean_z_plate"] - primary["mean_z_plate"])
             # Transforming to inches (1 feet = 12 inches)
             decision_eucl_in = 12 * decision_eucl_ft
             plate_eucl_in = 12 * plate_eucl_ft
-            tunnel_ratio = plate_eucl_in / decision_eucl_in
+
+            tunnel_ratio = (plate_eucl_in / decision_eucl_in if decision_eucl_in > 0.0 else np.nan)
 
         records.append({
                     "pitcher": pitcher_id,
@@ -132,8 +135,8 @@ def compute_pitcher_tunnel_metrics(df: pd.DataFrame, min_pitches = 30) -> pd.Dat
                     "secondary_pitch": sec["pitch_type"],
                     "primary_count": int(primary["n_pitches"]),
                     "secondary_count": int(sec["n_pitches"]),
-                    "tunnel_diff_in": tunnel_diff_in,
-                    "plate_diff_in": plate_diff_in,
+                    "decision_eucl_in": decision_eucl_in,
+                    "plate_eucl_in": plate_eucl_in,
                     "tunnel_ratio": tunnel_ratio,        
         })
 

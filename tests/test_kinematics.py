@@ -87,9 +87,8 @@ def test_compute_pitcher_tunnel_metrics_identical_pitches():
 
     df = pd.DataFrame(rows)
     result = compute_pitcher_tunnel_metrics(df)
-    print(result)
     assert len(result) == 1
-    metric = results.iloc[0]
+    metric = result.iloc[0]
     # The Euclidean distance between the pitches must be 0 everywhere because they are identical
     assert pytest.approx(metric["decision_eucl_in"], abs=1e-9)  == 0.0
     assert pytest.approx(metric["plate_eucl_in"], abs=1e-9)  == 0.0
