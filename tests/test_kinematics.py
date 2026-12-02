@@ -93,3 +93,34 @@ def test_compute_pitcher_tunnel_metrics_identical_pitches():
     assert pytest.approx(metric["decision_eucl_in"], abs=1e-9)  == 0.0
     assert pytest.approx(metric["plate_eucl_in"], abs=1e-9)  == 0.0
     assert Y_PLATE_FRONT < Y_DECISION
+
+def test_compute_pitcher_tunnel_metrics_keeps_all_secondary_pitches():
+    """A pitcher with 3 qualified pitch types must produce 2 primary-secondary pairs."""
+    pitch_specs = [
+        ("FF", 50, -18.0),  # Primary pitch (highest count)
+        ("CU", 35, -32.0),  # Secondary #1 (should still appear when min_pitches=20)
+        ("SL", 22, -24.0),  # Secondary #2 (enters only when min_pitches <= 22)
+    ]
+    rows = []
+    for pitch_type, count, az in pitch_specs:
+        for _ in range(count):
+            rows.append({
+                "pitcher": 2002,
+                "player_name": "Three Pitch Pitcher",
+                "pitch_type": pitch_type,
+                "p_throws": "R",
+                "release_pos_x": -1.8,
+                "release_pos_y": 54.5,
+                "release_pos_z": 5.9,
+                "vx0": 4.0,
+                "vy0": -135.0,
+                "vz0": -5.0,
+                "ax": -8.0,
+                "ay": 28.0,
+                "az": az,
+            })
+    df = pd.DataFrame(rows)
+
+    result = compute_pitcher_tunnel_metrics(df, min_pitches=20)
+    assert len(result) == 2
+    assert set(result["secondary_pitch"]) == {"CU", "SL"}

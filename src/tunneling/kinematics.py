@@ -92,7 +92,6 @@ def compute_pitcher_tunnel_metrics(df: pd.DataFrame, min_pitches = 30) -> pd.Dat
             mean_z_plate = ("z_plate", "mean")
         )
     )
-
     qualified = grouped[grouped["n_pitches"] >= min_pitches].copy()
 
     if qualified.empty:
@@ -108,7 +107,7 @@ def compute_pitcher_tunnel_metrics(df: pd.DataFrame, min_pitches = 30) -> pd.Dat
     records: list[dict[str, object]] = []
 
     for (pitcher_id, player_name, p_throws), group in qualified.groupby(
-        ["pitcher", "n_pitches", "p_throws"], sort=False
+        ["pitcher", "player_name", "p_throws"], sort=False
     ):
 
         if len(group) < 2:
@@ -127,18 +126,18 @@ def compute_pitcher_tunnel_metrics(df: pd.DataFrame, min_pitches = 30) -> pd.Dat
 
             tunnel_ratio = (plate_eucl_in / decision_eucl_in if decision_eucl_in > 0.0 else np.nan)
 
-        records.append({
-                    "pitcher": pitcher_id,
-                    "player_name": player_name,
-                    "p_throws": p_throws,
-                    "primary_pitch": primary["pitch_type"],
-                    "secondary_pitch": sec["pitch_type"],
-                    "primary_count": int(primary["n_pitches"]),
-                    "secondary_count": int(sec["n_pitches"]),
-                    "decision_eucl_in": decision_eucl_in,
-                    "plate_eucl_in": plate_eucl_in,
-                    "tunnel_ratio": tunnel_ratio,        
-        })
+            records.append({
+                        "pitcher": pitcher_id,
+                        "player_name": player_name,
+                        "p_throws": p_throws,
+                        "primary_pitch": primary["pitch_type"],
+                        "secondary_pitch": sec["pitch_type"],
+                        "primary_count": int(primary["n_pitches"]),
+                        "secondary_count": int(sec["n_pitches"]),
+                        "decision_eucl_in": decision_eucl_in,
+                        "plate_eucl_in": plate_eucl_in,
+                        "tunnel_ratio": tunnel_ratio,        
+            })
 
     if not records:
         return pd.DataFrame(columns=output_columns)
